@@ -9,7 +9,7 @@ CYBER MOD is a full-stack AI cybersecurity education and defensive automation pl
 | Area | Route | What it does |
 | --- | --- | --- |
 | Landing page | `/` | Product overview, feature tour, agent list, workflow list, and clear responsible-use policy. |
-| Login / Register | `/login`, `/register` | One-click Google sign-in, plus email + password accounts with bcrypt hashing and HttpOnly session cookies. |
+| Login / Register | `/login`, `/register` | Not used. Both pages send visitors straight into the app as a guest. The Google and email/password routes stay in the code for later use. |
 | Dashboard | `/dashboard` | Daily goal, next lesson, level progress, stats, recent conversations, recommended labs, and security news. |
 | AI Assistant | `/assistant` | Streaming chat with all seven agents, auto-routing, conversation history, regenerate, stop, and safe text-file review. |
 | AI Agents | `/agents` | The seven specialists: Cyber Mentor, Recon, Vulnerability Analyst, Code Security, Blue Team, Doubt Solver, and Lab Assistant. |
@@ -106,13 +106,19 @@ AI_MODEL=gpt-4o-mini
 
 If a provider is configured but unreachable, the chat shows a clear error and the automation result says the AI summary failed while keeping the local analysis. Browser clients never receive provider keys: settings only expose a safe status shape (`mode`, `provider`, `model`, `label`, `detail`).
 
-## Google sign-in setup
-
 ## No-login guest access
 
-Visitors do not need to log in. The first visit to any app page calls `/api/auth/guest`, which creates a private guest account (random ID, no password), sets the normal session cookie, and opens the requested page. Each browser gets its own guest account, so progress and conversations stay separate. The `/login` and `/register` pages now redirect straight into the app. Guest accounts cannot set a password.
+Visitors do not need to log in. The first visit to any app page calls `/api/auth/guest`. That route creates a private guest account (random ID, no password), sets the normal session cookie, and opens the requested page. Each browser gets its own guest account, so progress and conversations stay separate. Guest accounts cannot set a password.
 
-Google login (optional, kept for later) works without a password. Set these server variables and restart:
+The `/login` and `/register` pages are not used. Both send visitors straight into the app: a signed-in user goes to the requested page, and everyone else goes through `/api/auth/guest`. The landing page buttons also open the app directly.
+
+The email/password routes (`/api/auth/register`, `/api/auth/login`) still work when called directly. They are no longer linked from the pages.
+
+## Optional Google sign-in (routes only)
+
+The Google OAuth routes are still in the code for later use. `/api/auth/google` starts the sign-in flow, and `/api/auth/google/callback` verifies Google's ID token signature, audience, issuer and verified email, creates or links the user, sets the session cookie, and writes an audit log entry. While the login pages redirect to guest access, visitors never see a Google sign-in button.
+
+To make the routes work, set these server variables and restart:
 
 ```bash
 GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
@@ -124,9 +130,9 @@ APP_ORIGIN=https://your-public-domain.example
 2. Configure the OAuth consent screen (External is fine for a public app).
 3. Create an **OAuth client ID** of type **Web application**.
 4. Add the Authorized redirect URI: `https://your-public-domain.example/api/auth/google/callback`.
-5. Add the client ID and client secret to the server environment, then restart.
+5. Set the variables above on the server, then restart.
 
-The **Continue with Google** button on `/login` and `/register` sends the user to Google. On the callback, the app verifies the Google ID token signature, audience, issuer and verified email. A first-time Google user gets an account with no password. An existing email/password account with the same verified email is linked to Google. If `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is missing, the button returns to `/login` with a clear setup message. Google-only accounts must use Google to sign in; password change is not available for them.
+When `/api/auth/google` is called directly with these values set, Google sign-in works without a password. A first-time Google user gets an account with no password. An existing email/password account with the same verified email is linked to Google. If `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is missing, the route sends the visitor to `/login?error=google_not_configured`; that page then sends them to the guest app. Google-only accounts must use Google to sign in and cannot set a password. Password change is not available for them.
 
 On localhost, add `http://localhost:3000/api/auth/google/callback` as an extra Authorized redirect URI in the same Google client if you want to test locally. Set `APP_ORIGIN=http://localhost:3000` for that test.
 
@@ -136,7 +142,7 @@ On localhost, add `http://localhost:3000/api/auth/google/callback` as an extra A
 src/
   app/
     page.tsx                     Landing page
-    (auth)/login, register       Auth screens (redirect to dashboard when signed in)
+    (auth)/login, register       Not used; redirect into the guest app
     (app)/                       Authenticated shell (sidebar + header)
       dashboard/ assistant/ agents/ academy/ academy/[slug]/
       tools/ automation/ terminal/ labs/ profile/ settings/
