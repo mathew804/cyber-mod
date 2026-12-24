@@ -1,0 +1,44 @@
+# Render Blueprint for CYBER MOD
+# Apply with: Render Dashboard > New > Blueprint > select this repository.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# This creates one Docker web service and one managed PostgreSQL database.
+# Render generates AUTH_SECRET and wires DATABASE_URL automatically.
+# After the first deploy, open the web service > Environment and set:
+#   GOOGLE_API_KEY = your Google AI Studio (Gemini) key
+# Optional: AI_MODEL (default gemini-3.5-flash-lite), APP_ORIGIN = https://<your-service>.onrender.com
+services:
+  - type: web
+    name: cyber-mod
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: cyber-mod-db
+          property: connectionString
+      - key: AI_PROVIDER
+        value: gemini
+      # Set this in the Render dashboard. The app also accepts AI_API_KEY or GEMINI_API_KEY.
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+
+databases:
+  - name: cyber-mod-db
+    databaseName: cybermod
+    user: cybermod
+    plan: free
+    # If the free database plan is not available for your account/region,
+    # change it in the Render dashboard (for example to basic-256mb).
